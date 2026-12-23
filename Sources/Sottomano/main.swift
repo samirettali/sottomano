@@ -6,7 +6,7 @@ application.setActivationPolicy(.accessory)
 let keymap: Keymap
 
 do {
-    keymap = try Keymap.load()
+    keymap = try Config.shared.load()
 } catch {
     FileHandle.standardError.write("sottomano: \(error)\n".data(using: .utf8)!)
     exit(1)

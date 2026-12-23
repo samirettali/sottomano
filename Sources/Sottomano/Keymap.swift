@@ -47,10 +47,6 @@ struct Keymap: Decodable {
     static let folder = FileManager.default
         .homeDirectoryForCurrentUser
         .appendingPathComponent(".config/sottomano")
-
-    static func load() throws -> Keymap {
-        try JSONDecoder().decode(Keymap.self, from: Data(contentsOf: url))
-    }
 }
 
 struct Entry: Decodable {
