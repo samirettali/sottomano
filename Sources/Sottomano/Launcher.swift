@@ -237,6 +237,12 @@ final class Launcher: NSObject, NSWindowDelegate {
 
     /// Runs one entry without opening the panel, for a binding of its own.
     func trigger(_ entry: Entry) {
+        // running an entry gives the focus back to whoever had it, and with no
+        // panel opened that would be the application from the last time one was
+        if !panel.isVisible {
+            previous = NSWorkspace.shared.frontmostApplication
+        }
+
         run(entry)
     }
 
