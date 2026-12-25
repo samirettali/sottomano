@@ -141,6 +141,11 @@ one of `launch`, `url` or `shell`.
 - A `pick` entry either names a list the app builds itself — clipboard, emoji,
   applications — or gives a command whose lines are the choices, tab separated
   into value, name and subtitle. `{}` in what runs afterwards is the value.
+  In the `run` of the applications list it is the path of the copy on the row:
+  given a name, `open -a` leaves LaunchServices to choose among every copy it
+  has registered, builds in `dist/` and mounted disk images included. The value
+  stays the name, for frecency and for shift+return. A `launch` entry carries
+  only a name, so it still goes through `open -a <name>`.
 - **A list can carry pictures.** A fourth, tab separated field names one — a
   playlist cover, a favicon — fetched only for the rows on screen, kept under
   `~/.cache/sottomano/covers` and asked for again after a month. A list of a

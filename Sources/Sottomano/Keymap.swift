@@ -81,7 +81,7 @@ struct Entry: Decodable {
 }
 
 /// A list to choose from, and what to do with the choice. `{}` in `run` is
-/// replaced by the chosen value.
+/// replaced by the chosen value, or by its path for an application.
 struct Pick: Decodable {
     /// One of the lists the app builds itself: clipboard, emoji, applications.
     var source: String?

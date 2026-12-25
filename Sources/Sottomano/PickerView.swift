@@ -20,6 +20,9 @@ struct Choice: Identifiable {
     /// Set when the row stands for a file that was copied, rather than for text
     /// or for pixels: pasting it should hand over the file itself.
     var fileURL: String?
+    /// Where the application of the row is. The value stays its name, which is
+    /// what frecency remembers and shift+return copies.
+    var appPath: String?
     /// What to draw when there is no picture and no colour, so that a row of
     /// plain text still starts where every other row starts.
     var symbol: String?
@@ -30,6 +33,12 @@ struct Choice: Identifiable {
     /// in that column.
     var glyph: String?
     var isDirectory = false
+
+    /// The command `run` becomes for this row. An application goes in by path:
+    /// by name, LaunchServices may open any copy it has registered.
+    func filling(_ command: [String]) -> [String] {
+        command.map { $0.replacingOccurrences(of: "{}", with: appPath ?? value) }
+    }
 }
 
 /// The query on top, the matches under it, the selected row filled. The panel
