@@ -1068,7 +1068,7 @@ final class Launcher: NSObject, NSWindowDelegate {
             // command and shift+return the typing, and looking at typeOutput
             // first made both keys type
             if let command = pick.run {
-                self.spawn(command.map { $0.replacingOccurrences(of: "{}", with: choice.value) })
+                self.spawn(choice.filling(command))
 
                 return
             }

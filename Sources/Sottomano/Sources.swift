@@ -100,7 +100,8 @@ enum Applications {
                             with: "~"
                         ),
                         boost: Frecency.shared.score(name),
-                        icon: icon(at: root + "/" + entry)
+                        icon: icon(at: root + "/" + entry),
+                        appPath: root + "/" + entry
                     )
                 )
             }
@@ -116,7 +117,8 @@ enum Applications {
                     value: "Finder",
                     name: "Finder",
                     subtitle: "/System/Library/CoreServices",
-                    icon: icon(at: path)
+                    icon: icon(at: path),
+                    appPath: path
                 )
             )
         }
