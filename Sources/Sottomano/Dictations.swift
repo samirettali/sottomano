@@ -36,17 +36,17 @@ enum Dictations {
             ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
     }
 
-    static func choices() throws -> [Choice] {
+    static func choices() async throws -> [Choice] {
         guard let app else { throw Problem.notInstalled }
 
-        return try choices(from: app)
+        return try await choices(from: app)
     }
 
-    static func choices(from app: URL) throws -> [Choice] {
+    static func choices(from app: URL, within timeout: TimeInterval = 3) async throws -> [Choice] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
 
-        let answer = try run(["list", "--json"], in: app)
+        let answer = try await run(["list", "--json"], in: app, within: timeout)
 
         guard let records = try? decoder.decode([Record].self, from: answer) else {
             throw Problem.failed
@@ -62,16 +62,32 @@ enum Dictations {
         }
     }
 
-    static func remove(_ choice: Choice) {
-        guard let app, let id = choice.dictation else { return }
+    static func remove(_ id: UUID) async throws {
+        guard let app else { throw Problem.notInstalled }
 
-        _ = try? run(["remove", id.uuidString], in: app)
+        _ = try await run(["remove", id.uuidString], in: app, within: 3)
     }
 
     /// A version that does not know the command would take it for a normal
     /// launch and start a second copy of itself, so its Info.plist is asked
     /// first. Read from the file: `Bundle` remembers the one before an update.
-    private static func run(_ arguments: [String], in app: URL) throws -> Data {
+    ///
+    /// Off the main thread and with an end to it: Sottovoce reads a key from the
+    /// Keychain, which can stop to ask for a password, and the main thread is
+    /// also where the event tap holds the keys that would type it.
+    nonisolated private static func run(
+        _ arguments: [String], in app: URL, within timeout: TimeInterval
+    ) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(with: Result { try answer(to: arguments, from: app, within: timeout) })
+            }
+        }
+    }
+
+    nonisolated private static func answer(
+        to arguments: [String], from app: URL, within timeout: TimeInterval
+    ) throws -> Data {
         let contents = app.appendingPathComponent("Contents")
         let info = NSDictionary(contentsOf: contents.appendingPathComponent("Info.plist"))
 
@@ -88,10 +104,15 @@ enum Dictations {
 
         guard (try? process.run()) != nil else { throw Problem.failed }
 
+        let pid = process.processIdentifier
+        let deadline = DispatchWorkItem { kill(pid, SIGKILL) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline)
+
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
+        deadline.cancel()
 
-        guard process.terminationStatus == 0 else { throw Problem.failed }
+        guard process.terminationStatus == 0, process.terminationReason == .exit else { throw Problem.failed }
 
         return data
     }

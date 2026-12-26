@@ -984,21 +984,13 @@ final class Launcher: NSObject, NSWindowDelegate {
 
         switch pick.source {
         case "clipboard": choices = Clipboard.shared.choices()
-        case "dictations":
-            do {
-                choices = try Dictations.choices()
-            } catch {
-                hide()
-                Toast.show((error as? Dictations.Problem ?? .failed).message)
-
-                return
-            }
+        case "dictations": choices = []
         case "emoji": choices = Emoji.choices()
         case "applications": choices = Applications.choices()
         default: choices = cached(pick) ?? parse(output(of: pick.list ?? []))
         }
 
-        guard !choices.isEmpty else {
+        guard !choices.isEmpty || pick.source == "dictations" else {
             hide()
             return
         }
@@ -1100,17 +1092,75 @@ final class Launcher: NSObject, NSWindowDelegate {
                 return Clipboard.shared.choices()
             }
         } else if pick.source == "dictations" {
-            picker?.remove = { choice in
-                Dictations.remove(choice)
-
-                return (try? Dictations.choices()) ?? []
-            }
+            picker?.remove = { [weak self] choice in self?.removeDictation(choice) ?? [] }
         }
 
         picker?.legend = Launcher.legend(of: pick)
 
+        if pick.source == "dictations" {
+            loadDictations()
+            return
+        }
+
         show()
         refreshCache(pick)
+    }
+
+    /// The picker takes the keys at once, so a query typed right after the key
+    /// that opened it is not read as a layer. It is drawn when Sottovoce has
+    /// answered, or empty when that takes long enough to notice.
+    private func loadDictations() {
+        let token = pickerToken
+
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+
+            if pickerToken == token, picker?.choices.isEmpty == true { show() }
+        }
+
+        Task {
+            do {
+                let choices = try await Dictations.choices()
+
+                guard pickerToken == token else { return }
+
+                picker?.choices = choices
+                show()
+            } catch {
+                guard pickerToken == token else { return }
+
+                hide()
+                Toast.show((error as? Dictations.Problem ?? .failed).message)
+            }
+        }
+    }
+
+    /// The row goes at once and comes back if Sottovoce did not remove it.
+    private func removeDictation(_ choice: Choice) -> [Choice] {
+        var choices = picker?.choices ?? []
+
+        guard let id = choice.dictation,
+              let index = choices.firstIndex(where: { $0.dictation == id })
+        else { return choices }
+
+        choices.remove(at: index)
+
+        let token = pickerToken
+
+        Task {
+            do {
+                try await Dictations.remove(id)
+            } catch {
+                Toast.show("Sottovoce did not remove the dictation")
+
+                guard pickerToken == token, let count = picker?.choices.count else { return }
+
+                picker?.choices.insert(choice, at: min(index, count))
+                show()
+            }
+        }
+
+        return choices
     }
 
     private enum Openable {

@@ -237,6 +237,9 @@ shows the last 500; ⌘⌫ removes the row there too. They are kept out of the
 clipboard history on purpose, where they would push out what was copied. The
 command is only run when Sottovoce's Info.plist carries
 `SottovoceHistoryCommand`: an older version would start a second copy of itself.
+It runs off the main thread and is killed after 3 s: Sottovoce reads a key from
+the Keychain, which can stop to ask for a password, and the main run loop also
+serves the event tap that would hold the keys typing it.
 
 **A row that is a timestamp says when it is.** An epoch of 10, 13, 16 or 19
 digits, or an ISO 8601 date, gets a clock and the UTC date in place of the
