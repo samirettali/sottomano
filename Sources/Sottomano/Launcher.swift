@@ -40,6 +40,7 @@ final class Launcher: NSObject, NSWindowDelegate {
     private var prompt: Prompt?
     /// Set while the panel is a list to choose from.
     private var picker: Picker?
+    private let loan = PasteboardLoan()
     /// Set while the panel is walking the filesystem.
     private var browser: Browsing?
     /// Which picker is on screen, so a list that arrives late knows whether it
@@ -941,12 +942,13 @@ final class Launcher: NSObject, NSWindowDelegate {
     /// which is what gives the app underneath the focus that ⌘C needs.
     private func selection(_ use: @escaping (String) -> Void) {
         let board = NSPasteboard.general
-        let saved = board.string(forType: .string)
-        let stamp = board.changeCount
 
-        Clipboard.shared.pause()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [loan] in
+            // taken right before ⌘C: a copy made any earlier is the user's
+            Clipboard.shared.pause()
+            let saved = loan.snapshot()
+            let stamp = board.changeCount
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             let source = CGEventSource(stateID: .hidSystemState)
 
             for down in [true, false] {
@@ -956,11 +958,13 @@ final class Launcher: NSObject, NSWindowDelegate {
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                let copied = board.changeCount != stamp ? board.string(forType: .string) : nil
+                // a paste still finishing writes to the board too, and what it
+                // writes is not the selection: it can be a password
+                let answered = board.changeCount != stamp && !Clipboard.isFromPaste(board)
+                let copied = answered ? board.string(forType: .string) : nil
 
-                if let saved {
-                    board.clearContents()
-                    board.setString(saved, forType: .string)
+                if answered {
+                    saved.restore(to: board)
                 }
 
                 Clipboard.shared.resume()
@@ -1274,26 +1278,16 @@ final class Launcher: NSObject, NSWindowDelegate {
     /// for, so the application that had it is put back in front on purpose and
     /// the delay lets that happen.
     private func paste(_ text: String? = nil) {
-        let board = NSPasteboard.general
-        let saved = text == nil ? nil : board.string(forType: .string)
+        // a copy made since the last poll is about to be covered
+        Clipboard.shared.poll()
 
-        if let text {
-            Clipboard.shared.pause()
-            board.clearContents()
-            board.setString(text, forType: .string)
-            // What goes through here can be a password out of the vault, and a
-            // second clipboard manager watching alongside this one has no other
-            // way of knowing to look away.
-            board.setString("", forType: .init("org.nspasteboard.ConcealedType"))
-        }
-
-        let lent = board.changeCount
+        let lent = text.map { loan.lend($0) }
 
         if let previous, previous != .current {
             previous.activate()
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [loan] in
             let source = CGEventSource(stateID: .hidSystemState)
 
             for down in [true, false] {
@@ -1302,23 +1296,12 @@ final class Launcher: NSObject, NSWindowDelegate {
                 event?.post(tap: .cghidEventTap)
             }
 
-            guard text != nil else { return }
+            guard let lent else { return }
 
             // Putting it back any sooner takes the text out from under the
             // paste that is still being served.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                defer { Clipboard.shared.resume() }
-
-                // a copy made in the meantime has already taken the lent text
-                // off the pasteboard, and putting the old one back over it
-                // would lose the copy
-                guard board.changeCount == lent else { return }
-
-                board.clearContents()
-
-                if let saved {
-                    board.setString(saved, forType: .string)
-                }
+                loan.giveBack(lent)
             }
         }
     }

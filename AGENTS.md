@@ -47,10 +47,18 @@ kept the pasteboard out of it, but a long entry took a visible age, and an
 application that reads the field while it fills saw a hundred half-written
 states. So the text is lent to the pasteboard, marked
 `org.nspasteboard.ConcealedType` in case a password from the vault goes through
-it, and what was there is put back a quarter of a second later — a picture or a
-file already on the pasteboard is not put back, since there is nothing to
-restore it from. The watcher is paused for the length of it, so the history does
-not gain a copy of what was just pasted out of it.
+it, and what was there is put back a quarter of a second later, every item in
+every type, so a picture or a file comes back too. Reading stops after 0.3 s,
+since an application may render each type on demand: the text, the file,
+each item's first type and the markers are always read.
+
+What is put back is marked `TransientType` for the other clipboard managers, and
+carries the change count of the copy it comes from. The history goes by that
+count: it skips a copy it has already seen, and records one that was made and
+borrowed over between two polls. `PasteboardLoan.swift` is a copy of the one in
+Sottovoce: a fix to one belongs in the other. A Sottovoce paste within the same
+half second is not handled: the text lent by the first app stays on the
+pasteboard.
 
 The panel takes keys and the whole thing lands within a frame, against the
 three or four Hammerspoon needed.
