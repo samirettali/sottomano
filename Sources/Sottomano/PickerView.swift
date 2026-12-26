@@ -33,6 +33,8 @@ struct Choice: Identifiable {
     /// in that column.
     var glyph: String?
     var isDirectory = false
+    /// The dictation the row stands for, which is how Sottovoce knows it.
+    var dictation: UUID?
 
     /// The command `run` becomes for this row. An application goes in by path:
     /// by name, LaunchServices may open any copy it has registered.

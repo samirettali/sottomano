@@ -146,8 +146,8 @@ one of `launch`, `url` or `shell`.
   an app launched by `open` inherits launchd's PATH, so every command a binding
   runs is named by its store path. `emoji.json` is written next to it, reduced
   from the emojione data already pinned for Hammerspoon.
-- A `pick` entry either names a list the app builds itself — clipboard, emoji,
-  applications — or gives a command whose lines are the choices, tab separated
+- A `pick` entry either names a list the app builds itself — clipboard, dictations,
+  emoji, applications — or gives a command whose lines are the choices, tab separated
   into value, name and subtitle. `{}` in what runs afterwards is the value.
   In the `run` of the applications list it is the path of the copy on the row:
   given a name, `open -a` leaves LaunchServices to choose among every copy it
@@ -230,6 +230,13 @@ copied: decoding a 24-megapixel photograph to draw it at 22 points, once per
 row, is what made the panel take a moment to open. Frecency is left out of it —
 a line of the clipboard is a one-off, and remembering it only filled the store
 with text that never returns.
+
+**The dictations are a list like the clipboard's, and Sottovoce owns them.**
+`Dictations` runs the `history` command of its executable on every open and
+shows the last 500; ⌘⌫ removes the row there too. They are kept out of the
+clipboard history on purpose, where they would push out what was copied. The
+command is only run when Sottovoce's Info.plist carries
+`SottovoceHistoryCommand`: an older version would start a second copy of itself.
 
 **A row that is a timestamp says when it is.** An epoch of 10, 13, 16 or 19
 digits, or an ISO 8601 date, gets a clock and the UTC date in place of the

@@ -83,8 +83,11 @@ struct Entry: Decodable {
 /// A list to choose from, and what to do with the choice. `{}` in `run` is
 /// replaced by the chosen value, or by its path for an application.
 struct Pick: Decodable {
-    /// One of the lists the app builds itself: clipboard, emoji, applications.
+    /// One of the lists the app builds itself: clipboard, dictations, emoji,
+    /// applications.
     var source: String?
+    /// The lists of what went by: ordered by time, with rows to take out.
+    var isHistory: Bool { source == "clipboard" || source == "dictations" }
     /// Otherwise a command, one choice per line: value, name and subtitle
     /// separated by tabs. Name and subtitle are optional.
     var list: [String]?

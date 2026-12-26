@@ -116,35 +116,41 @@ final class Clipboard {
         paused = false
     }
 
-    func choices() -> [Choice] {
-        items.enumerated().map { index, item in
-            let picture = item.image.map { pictures.appendingPathComponent($0).path }
-            // a copied file is worth seeing when it is a picture, and worth
-            // wearing its own icon when it is anything else
-            let showable = item.file.flatMap { NSImage(contentsOfFile: $0) != nil ? $0 : nil }
-            // a number that is a moment is told apart here, once per row: the
-            // row says when it is, and selecting it lays out every form of it
-            let kind = item.image == nil && item.file == nil ? Clipboard.read(item.text) : nil
-            return Choice(
-                value: item.text,
-                name: item.file.map { ($0 as NSString).lastPathComponent } ?? item.text
-                    .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-                    .trimmingCharacters(in: .whitespacesAndNewlines),
-                subtitle: Clipboard.ago(item.at) + " · " + (kind?.summary ?? Clipboard.size(item)),
-                // With no query every score is 0, so the order is the order they
-                // are in — the newest first. No boost at all: an integer
-                // division into ten steps put whole handfuls of rows on the
-                // same rung and left the tie to be broken by something else.
-                boost: 0,
-                icon: icon(for: item),
-                color: Clipboard.colour(of: item.text),
-                imageFile: picture ?? showable,
-                details: kind?.details,
-                tree: kind?.tree,
-                fileURL: item.file,
-                symbol: kind?.symbol ?? Clipboard.symbol(for: item)
-            )
-        }
+    func choices() -> [Choice] { items.map(choice(for:)) }
+
+    /// The row of a text that is not in this history but looks as if it were:
+    /// a dictation.
+    static func choice(text: String, at date: Date) -> Choice {
+        shared.choice(for: Item(text: text, at: date))
+    }
+
+    private func choice(for item: Item) -> Choice {
+        let picture = item.image.map { pictures.appendingPathComponent($0).path }
+        // a copied file is worth seeing when it is a picture, and worth
+        // wearing its own icon when it is anything else
+        let showable = item.file.flatMap { NSImage(contentsOfFile: $0) != nil ? $0 : nil }
+        // a number that is a moment is told apart here, once per row: the
+        // row says when it is, and selecting it lays out every form of it
+        let kind = item.image == nil && item.file == nil ? Clipboard.read(item.text) : nil
+        return Choice(
+            value: item.text,
+            name: item.file.map { ($0 as NSString).lastPathComponent } ?? item.text
+                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+            subtitle: Clipboard.ago(item.at) + " · " + (kind?.summary ?? Clipboard.size(item)),
+            // With no query every score is 0, so the order is the order they
+            // are in — the newest first. No boost at all: an integer
+            // division into ten steps put whole handfuls of rows on the
+            // same rung and left the tie to be broken by something else.
+            boost: 0,
+            icon: icon(for: item),
+            color: Clipboard.colour(of: item.text),
+            imageFile: picture ?? showable,
+            details: kind?.details,
+            tree: kind?.tree,
+            fileURL: item.file,
+            symbol: kind?.symbol ?? Clipboard.symbol(for: item)
+        )
     }
 
     /// What a row of text is, when it is data rather than words: what the

@@ -102,7 +102,7 @@ final class Launcher: NSObject, NSWindowDelegate {
         /// The flag is true when shift+return picked it: copy rather than run.
         let commit: (Choice, Bool) -> Void
         /// Takes the row out of the list behind it, for a list that has one —
-        /// the clipboard. Nil where a row is not the launcher's to remove.
+        /// the clipboard and the dictations. Nil where a row is not the launcher's to remove.
         var remove: ((Choice) -> [Choice])?
         /// What return and shift+return do here, written under the list as
         /// bindings, the way a layer writes its own.
@@ -984,6 +984,15 @@ final class Launcher: NSObject, NSWindowDelegate {
 
         switch pick.source {
         case "clipboard": choices = Clipboard.shared.choices()
+        case "dictations":
+            do {
+                choices = try Dictations.choices()
+            } catch {
+                hide()
+                Toast.show((error as? Dictations.Problem ?? .failed).message)
+
+                return
+            }
         case "emoji": choices = Emoji.choices()
         case "applications": choices = Applications.choices()
         default: choices = cached(pick) ?? parse(output(of: pick.list ?? []))
@@ -1000,10 +1009,10 @@ final class Launcher: NSObject, NSWindowDelegate {
             guard let self else { return }
 
             // Frecency is for things that come back: an application, an emoji, a
-            // bookmark. A line of the clipboard is a one-off, and remembering it
-            // would only fill the store with text that never returns — and the
-            // clipboard is ordered by time anyway.
-            if pick.source != "clipboard" {
+            // bookmark. A line of the clipboard or a dictation is a one-off, and
+            // remembering it would only fill the store with text that never
+            // returns — and both are ordered by time anyway.
+            if !pick.isHistory {
                 Frecency.shared.remember(choice.value)
             }
 
@@ -1089,6 +1098,12 @@ final class Launcher: NSObject, NSWindowDelegate {
                 Clipboard.shared.remove(choice)
 
                 return Clipboard.shared.choices()
+            }
+        } else if pick.source == "dictations" {
+            picker?.remove = { choice in
+                Dictations.remove(choice)
+
+                return (try? Dictations.choices()) ?? []
             }
         }
 
@@ -1176,7 +1191,7 @@ final class Launcher: NSObject, NSWindowDelegate {
 
         var bindings = [("return", plain), ("shift+return", shifted)]
 
-        if pick.source == "clipboard" {
+        if pick.isHistory {
             bindings.append(("cmd+return", "open"))
             bindings.append(("cmd+delete", "remove"))
         }

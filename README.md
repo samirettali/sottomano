@@ -36,6 +36,9 @@ sequence rather than a shortcut to remember: `⌘space o` for the applications,
   to what it encodes; an EVM address gets its checksum and an explorer link,
   a Mongo ObjectId and a UUID the moment they were made, a cron line its
   next runs. ⌘1…8 picks a row by its place.
+- **The dictations of [Sottovoce](https://github.com/samirettali/sottovoce)**, in
+  a list of their own with the same keys as the clipboard. Sottovoce has to be
+  told to keep them, in Settings → General.
 - **Ask for a query** and open it in whichever search engine, or search
   whatever is selected without being asked.
 - **Take a colour off the screen** with the loupe, and get the hex back on the
